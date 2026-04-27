@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Client 360</title>
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<style>
+:root {
+  --bg: #f0f2f5;
+  --card: #ffffff;
+  --primary: #0b3d91;
+  --primary-dk: #072a64;
+  --accent: #1a73e8;
+  --accent-lt: #e8f0fe;
+  --accent-dk: #1557b0;
+  --txt: #1a1a2e;
+  --txt2: #6b7280;
+  --txt3: #9ca3af;
+  --border: #e5e7eb;
+  --border-lt: #f3f4f6;
+  --green: #22c55e;
+  --green-lt: #dcfce7;
+  --amber: #f59e0b;
+  --amber-lt: #fef3c7;
+  --red: #ef4444;
+  --blue-lt: #dbeafe;
+  --purple-lt: #f3e8ff;
+  --pink-lt: #fce7f3;
+  --r: 12px;
+  --r-sm: 8px;
+  --sh: 0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);
+  --sh-md: 0 4px 14px rgba(0,0,0,.08);
+  --sh-lg: 0 10px 30px rgba(0,0,0,.12);
+  --f: 'Segoe UI',-apple-system,BlinkMacSystemFont,Roboto,sans-serif;
+  --tr: all .2s ease;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html,body{font-family:var(--f);font-size:14px;color:var(--txt);background:var(--bg);line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+
+/* Fullscreen */
+.fs-btn{position:fixed;top:10px;right:16px;z-index:9998;background:var(--primary);color:#fff;border:none;border-radius:var(--r-sm);padding:7px 14px;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;box-shadow:var(--sh-md);transition:var(--tr)}
+.fs-btn:hover{background:var(--accent-dk);transform:scale(1.05)}
+.fs-btn svg{width:14px;height:14px;fill:currentColor}
+
+/* Dashboard */
+.c3{max-width:1500px;margin:0 auto;padding:16px 20px;display:flex;flex-direction:column;gap:14px}
+
+/* Loading */
+.c3-load{position:fixed;inset:0;background:rgba(255,255,255,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:9999;transition:opacity .35s}
+.c3-load.hide{opacity:0;pointer-events:none}
+.c3-spin{width:40px;height:40px;border:4px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* Cards */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--sh);padding:22px;transition:var(--tr)}
+.card:hover{box-shadow:var(--sh-md)}
+
+/* HEADER */
+.hdr{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.cc{display:flex;gap:20px;align-items:flex-start}
+.av{width:100px;height:100px;border-radius:50%;background:var(--primary);display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;position:relative;box-shadow:0 4px 14px rgba(11,61,145,.35);border:3px solid #fff;outline:3px solid var(--accent)}
+.av-txt{color:#fff;font-size:36px;font-weight:700;letter-spacing:1px}
+.av img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.info{flex:1;display:flex;flex-direction:column;gap:6px}
+.name{font-size:26px;font-weight:700;line-height:1.2}
+.badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
+.pill{display:inline-flex;align-items:center;padding:5px 16px;border-radius:20px;font-size:12px;font-weight:600;background:var(--accent);color:#fff;cursor:default;transition:var(--tr)}
+.pill:hover{background:var(--accent-dk);transform:translateY(-1px)}
+.pill.loc{background:var(--primary)}
+.links{display:flex;flex-direction:column;gap:4px;margin-top:4px}
+.links a{color:var(--accent);text-decoration:none;font-size:13px;display:flex;align-items:center;gap:6px;transition:var(--tr)}
+.links a:hover{color:var(--accent-dk);text-decoration:underline}
+.links a svg{width:14px;height:14px;fill:var(--accent);flex-shrink:0}
+
+/* Segments */
+.seg-title{font-size:15px;font-weight:700;margin-bottom:10px;color:var(--primary);display:flex;align-items:center;gap:8px}
+.seg-title img{width:18px;height:18px}
+.seg-list{display:flex;flex-wrap:wrap;gap:8px}
+.seg-tag{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;background:var(--accent-lt);border:1px solid #c7d8f4;border-radius:20px;font-size:12.5px;font-weight:500;color:var(--primary);transition:var(--tr);cursor:default}
+.seg-tag:hover{background:#d5e3fb;transform:translateY(-1px);box-shadow:var(--sh)}
+.seg-tag img{width:14px;height:14px;opacity:.7}
+
+/* Contact quick stats */
+.contact-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}
+.cstat{padding:10px 12px;background:var(--border-lt);border-radius:var(--r-sm);transition:var(--tr)}
+.cstat:hover{background:var(--accent-lt)}
+.cstat-lbl{font-size:10px;font-weight:600;color:var(--txt3);text-transform:uppercase;letter-spacing:.3px;margin-bottom:2px}
+.cstat-val{font-size:13px;font-weight:600;color:var(--txt)}
+
+/* Engagement summary */
+.eng-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.eng-item{padding:8px 10px;background:var(--border-lt);border-radius:var(--r-sm);transition:var(--tr)}
+.eng-item:hover{background:var(--accent-lt)}
+.eng-lbl{font-size:10px;font-weight:600;color:var(--txt3);text-transform:uppercase;letter-spacing:.3px;margin-bottom:2px}
+.eng-val{font-size:12.5px;font-weight:600;color:var(--txt)}
+
+/* KPIs */
+.kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--sh);padding:18px 14px;text-align:center;transition:var(--tr);position:relative;overflow:hidden}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent),var(--primary))}
+.kpi:hover{box-shadow:var(--sh-md);transform:translateY(-3px)}
+.kpi-lbl{font-size:11px;font-weight:600;color:var(--txt2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.kpi-val{font-size:24px;font-weight:700;color:var(--txt)}
+
+/* MIDDLE */
+.mid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+.cats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:0}
+.cat{padding:6px 18px;border-radius:20px;font-size:12.5px;font-weight:600;color:#fff;background:linear-gradient(135deg,#1a8fc4,#1565a0);cursor:default;transition:var(--tr)}
+.cat:hover{transform:translateY(-1px);box-shadow:var(--sh)}
+.tl-scroll{max-height:500px;overflow-y:auto;padding-right:4px}
+.tl-scroll::-webkit-scrollbar{width:5px}
+.tl-scroll::-webkit-scrollbar-track{background:transparent}
+.tl-scroll::-webkit-scrollbar-thumb{background:var(--accent);border-radius:3px}
+.tl{display:flex;flex-direction:column;gap:10px}
+.tl-item{display:flex;gap:12px;padding:12px 14px;background:var(--border-lt);border-radius:var(--r-sm);transition:var(--tr);cursor:default}
+.tl-item:hover{background:var(--accent-lt);transform:translateX(3px)}
+.tl-ico{width:40px;height:40px;border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.tl-ico img{width:20px;height:20px;object-fit:contain}
+.tl-ico.email{background:var(--blue-lt)}.tl-ico.phonecall{background:var(--green-lt)}.tl-ico.appointment{background:var(--amber-lt)}.tl-ico.task{background:var(--purple-lt)}.tl-ico.letter{background:var(--pink-lt)}.tl-ico.other{background:#e0e7ff}
+.tl-body{flex:1;min-width:0}
+.tl-subj{font-weight:600;font-size:13.5px;margin-bottom:2px}
+.tl-meta{font-size:11.5px;color:var(--txt2)}
+.tl-desc{font-size:11.5px;color:var(--txt3);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.tl-date{font-size:11.5px;color:var(--txt3);white-space:nowrap;flex-shrink:0;align-self:flex-start}
+
+/* Right col */
+.right{display:flex;flex-direction:column;gap:14px}
+.mb-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.mb{background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--sh);padding:16px;transition:var(--tr);position:relative;overflow:hidden}
+.mb::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.mb:hover{box-shadow:var(--sh-md)}
+.mb-top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.mb-ico{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.mb-ico img{width:20px;height:20px}
+.mb-info{flex:1;text-align:left}
+.mb-lbl{font-size:10.5px;font-weight:600;color:var(--txt3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px}
+.mb-val-txt{font-size:16px;font-weight:700;color:var(--txt);text-transform:capitalize}
+.mb-bar{height:6px;background:var(--border-lt);border-radius:3px;overflow:hidden}
+.mb-bar-fill{height:100%;border-radius:3px;transition:width .6s ease}
+
+/* Client overview card */
+.overview-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--sh);padding:20px;transition:var(--tr)}
+.overview-card:hover{box-shadow:var(--sh-md)}
+.ov-title{font-size:15px;font-weight:700;color:var(--primary);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.ov-title img{width:20px;height:20px}
+.ov-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ov-item{padding:10px 12px;background:var(--border-lt);border-radius:var(--r-sm);transition:var(--tr)}
+.ov-item:hover{background:var(--accent-lt)}
+.ov-item-lbl{font-size:10.5px;font-weight:600;color:var(--txt3);text-transform:uppercase;letter-spacing:.3px;margin-bottom:3px}
+.ov-item-val{font-size:13px;font-weight:600;color:var(--txt)}
+
+/* Talking Points */
+.tp{background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--sh);padding:22px;transition:var(--tr)}
+.tp:hover{box-shadow:var(--sh-md)}
+.tp-hdr{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.tp-hdr h3{font-size:18px;font-weight:700;flex:1}
+.tp-rows{display:flex;flex-direction:column;gap:14px}
+.tp-r{display:flex;align-items:center;gap:12px}
+.tp-lbl{width:200px;text-align:right;font-size:12.5px;font-weight:500;flex-shrink:0}
+.tp-bar-bg{flex:1;height:18px;background:var(--border-lt);border-radius:4px;overflow:hidden}
+.tp-bar{height:100%;border-radius:4px;transition:width .8s cubic-bezier(.4,0,.2,1)}
+.tp-bar.lo{background:#94a3b8}.tp-bar.md{background:var(--accent)}.tp-bar.hi{background:var(--primary-dk)}
+.tp-sc{width:30px;text-align:right;font-size:13px;font-weight:600;flex-shrink:0}
+
+/* METRICS GAUGES */
+.metrics-section{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.gauge-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--sh);padding:20px;text-align:center;transition:var(--tr)}
+.gauge-card:hover{box-shadow:var(--sh-md);transform:translateY(-3px)}
+.gauge{position:relative;width:100px;height:100px;margin:0 auto 12px}
+.gauge svg{width:100px;height:100px}
+.gauge .val{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:var(--txt)}
+.gauge-lbl{font-size:12px;font-weight:600;color:var(--txt2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+.gauge-sub{font-size:11px;color:var(--txt3)}
+.gauge-status{display:inline-block;margin-top:6px;padding:3px 12px;border-radius:12px;font-size:11px;font-weight:600}
+.gauge-status.good{background:var(--green-lt);color:#16a34a}
+.gauge-status.warn{background:var(--amber-lt);color:#d97706}
+.gauge-status.poor{background:#fee2e2;color:#dc2626}
+
+/* BOTTOM */
+.bot{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.bot-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--sh);padding:20px;transition:var(--tr)}
+.bot-card:hover{box-shadow:var(--sh-md)}
+.bot-hd{font-size:15px;font-weight:700;color:var(--primary);margin-bottom:14px;padding-bottom:10px;border-bottom:2px solid var(--accent-lt);display:flex;align-items:center;gap:8px}
+.bot-hd svg{width:18px;height:18px;fill:var(--accent)}
+.bot-list{display:flex;flex-direction:column;gap:8px;max-height:320px;overflow-y:auto}
+.bot-list::-webkit-scrollbar{width:4px}
+.bot-list::-webkit-scrollbar-thumb{background:var(--accent);border-radius:2px}
+.li{padding:10px 12px;background:var(--border-lt);border-left:4px solid var(--accent);border-radius:var(--r-sm);font-size:12.5px;transition:var(--tr)}
+.li:hover{background:var(--accent-lt);transform:translateX(3px)}
+.li strong{color:var(--txt);display:block}
+.li small{display:block;margin-top:3px;color:var(--txt2);font-size:11px}
+.li.open{border-left-color:var(--amber)}.li.closed{border-left-color:var(--green)}.li.cancelled{border-left-color:var(--red)}
+
+/* Expandable cases */
+.case-item{padding:12px;background:var(--border-lt);border-left:4px solid var(--accent);border-radius:var(--r-sm);font-size:12.5px;transition:var(--tr);cursor:pointer}
+.case-item:hover{background:var(--accent-lt);transform:translateX(3px)}
+.case-item.open{border-left-color:var(--amber)}.case-item.closed{border-left-color:var(--green)}.case-item.cancelled{border-left-color:var(--red)}
+.case-hdr{display:flex;align-items:center;gap:8px}
+.case-hdr strong{flex:1;color:var(--txt)}
+.case-hdr small{color:var(--txt2);font-size:11px;white-space:nowrap}
+.case-chevron{width:16px;height:16px;fill:var(--txt3);transition:transform .2s;flex-shrink:0}
+.case-item.expanded .case-chevron{transform:rotate(180deg)}
+.case-detail{max-height:0;overflow:hidden;transition:max-height .3s ease,padding .3s ease;padding:0 0 0 0}
+.case-item.expanded .case-detail{max-height:300px;padding:12px 0 0 0}
+.case-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.case-field{padding:6px 8px;background:rgba(255,255,255,.7);border-radius:6px}
+.case-field-lbl{font-size:10px;font-weight:600;color:var(--txt3);text-transform:uppercase;letter-spacing:.3px}
+.case-field-val{font-size:12px;font-weight:500;color:var(--txt);margin-top:1px}
+.case-desc{grid-column:1/-1;padding:6px 8px;background:rgba(255,255,255,.7);border-radius:6px}
+.case-status-pill{display:inline-block;padding:2px 10px;border-radius:10px;font-size:10px;font-weight:600}
+.case-status-pill.active{background:var(--amber-lt);color:#d97706}
+.case-status-pill.resolved{background:var(--green-lt);color:#16a34a}
+.case-status-pill.cancelled{background:#fee2e2;color:#dc2626}
+.rec{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--border-lt);border-radius:var(--r-sm);font-size:12.5px;transition:var(--tr);cursor:pointer}
+.rec:hover{background:var(--accent-lt);transform:translateX(3px)}
+.rec-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex-shrink:0}
+
+/* EDITABLE */
+.ed{cursor:pointer;border-bottom:1px dashed transparent;padding:0 2px;border-radius:3px;transition:var(--tr);position:relative}
+.ed:hover{border-bottom-color:var(--accent);background:var(--accent-lt)}
+.ed:hover::after{content:'';display:inline-block;width:12px;height:12px;margin-left:4px;vertical-align:super;background-image:url('https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Edit/SVG/ic_fluent_edit_48_regular.svg');background-size:contain;background-repeat:no-repeat;filter:invert(37%) sepia(78%) saturate(1700%) hue-rotate(200deg) brightness(97%) contrast(93%)}
+.ed.editing{border-bottom-color:transparent;background:transparent}
+.ed.editing::after{content:none}
+.ed-inp{font-family:var(--f);font-size:inherit;font-weight:inherit;color:var(--txt);border:2px solid var(--accent);border-radius:6px;padding:3px 8px;background:#fff;outline:none;min-width:80px;max-width:100%;box-shadow:0 0 0 3px rgba(26,115,232,.15)}
+.ed-inp:focus{border-color:var(--primary)}
+@keyframes fg{0%{background:rgba(34,197,94,.25)}100%{background:transparent}}
+@keyframes fr{0%{background:rgba(239,68,68,.25)}100%{background:transparent}}
+.flash-ok{animation:fg .5s ease}.flash-err{animation:fr .5s ease}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;right:24px;padding:12px 22px;border-radius:var(--r-sm);font-size:13px;font-weight:500;color:#fff;opacity:0;transform:translateY(16px);transition:all .3s;z-index:10000;pointer-events:none;box-shadow:var(--sh-lg)}
+.toast.show{opacity:1;transform:translateY(0)}.toast.ok{background:var(--green)}.toast.err{background:var(--red)}.toast.inf{background:var(--accent)}
+
+/* RESPONSIVE */
+@media(max-width:1200px){.kpi-row{grid-template-columns:repeat(3,1fr)}.bot{grid-template-columns:1fr 1fr}.metrics-section{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:900px){.hdr,.mid{grid-template-columns:1fr}.kpi-row{grid-template-columns:repeat(2,1fr)}.bot{grid-template-columns:1fr}.mb-row{grid-template-columns:1fr 1fr 1fr}.metrics-section{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){.c3{padding:10px}.kpi-row{grid-template-columns:1fr 1fr}.mb-row{grid-template-columns:1fr}.cc{flex-direction:column;align-items:center;text-align:center}.tp-lbl{width:120px;font-size:11px}.metrics-section{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<button class="fs-btn" id="fsBtn" title="Toggle Fullscreen">
+  <svg viewBox="0 0 24 24"><path id="fsIco" d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+  <span id="fsTxt">Full Screen</span>
+</button>
+
+<div class="c3" id="app">
+  <div class="c3-load" id="loader"><div class="c3-spin"></div><div style="color:var(--txt2);font-size:15px">Loading Client 360&hellip;</div></div>
+
+  <!-- HEADER -->
+  <section class="hdr">
+    <div class="card cc">
+      <div class="av" id="avatar"><span class="av-txt" id="initials">--</span><img id="photo" src="" alt="" style="display:none"></div>
+      <div class="info">
+        <div class="name" id="contactName">-</div>
+        <div class="badges">
+          <span class="pill" id="jobPill">-</span>
+          <span class="pill loc" id="locPill">-</span>
+        </div>
+        <div class="links">
+          <a href="#" id="phoneLink"><svg viewBox="0 0 24 24"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg><span id="phone">-</span></a>
+          <a href="#" id="emailLink"><svg viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg><span id="email">-</span></a>
+        </div>
+        <div class="contact-stats" id="contactStats">
+          <div class="cstat"><div class="cstat-lbl">Account</div><div class="cstat-val ed">FTI Consulting Inc.</div></div>
+          <div class="cstat"><div class="cstat-lbl">Relationship</div><div class="cstat-val ed">6 years</div></div>
+          <div class="cstat"><div class="cstat-lbl">Last Contacted</div><div class="cstat-val ed">Oct 2, 2024</div></div>
+          <div class="cstat"><div class="cstat-lbl">Next Meeting</div><div class="cstat-val ed">Nov 15, 2024</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="seg-title"><img src="" id="segTitleIco" alt="">Segment Memberships</div>
+      <div class="seg-list" id="segments"></div>
+      <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">
+        <div style="font-size:13px;font-weight:700;color:var(--primary);margin-bottom:10px">Engagement Summary</div>
+        <div class="eng-grid">
+          <div class="eng-item"><div class="eng-lbl">First Engaged</div><div class="eng-val ed">Jan 2019</div></div>
+          <div class="eng-item"><div class="eng-lbl">Last Activity</div><div class="eng-val ed">Oct 2024</div></div>
+          <div class="eng-item"><div class="eng-lbl">Preferred Channel</div><div class="eng-val ed">In-Person</div></div>
+          <div class="eng-item"><div class="eng-lbl">Communication</div><div class="eng-val ed">Bi-weekly</div></div>
+          <div class="eng-item"><div class="eng-lbl">Decision Maker</div><div class="eng-val ed">Yes</div></div>
+          <div class="eng-item"><div class="eng-lbl">Referral Source</div><div class="eng-val ed">Industry Conference</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- KPIs -->
+  <section class="kpi-row">
+    <div class="kpi"><div class="kpi-lbl">Total Lifetime Value</div><div class="kpi-val ed" id="kLtv">$ 30,454,661.15</div></div>
+    <div class="kpi"><div class="kpi-lbl">Avg. Engagement Value</div><div class="kpi-val ed" id="kAtv">$ 15,227,331</div></div>
+    <div class="kpi"><div class="kpi-lbl">Total Open Cases</div><div class="kpi-val ed" id="kCases">2</div></div>
+    <div class="kpi"><div class="kpi-lbl">Total Events Attended</div><div class="kpi-val ed" id="kEvents">5</div></div>
+    <div class="kpi"><div class="kpi-lbl">Total Interactions</div><div class="kpi-val ed" id="kInter">19</div></div>
+  </section>
+
+  <!-- CLIENT HEALTH METRICS -->
+  <section class="metrics-section" id="metricsSection"></section>
+
+  <!-- MIDDLE -->
+  <section class="mid">
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+        <div style="font-size:16px;font-weight:700;color:var(--primary)">Activity Timeline</div>
+        <div class="cats" id="cats"></div>
+      </div>
+      <div class="tl-scroll"><div class="tl" id="timeline"></div></div>
+    </div>
+    <div class="right">
+      <div class="mb-row" id="engBadges"></div>
+      <div class="overview-card" id="clientOverview"></div>
+      <div class="tp">
+        <div class="tp-hdr">
+          <svg style="width:24px;height:24px;fill:var(--accent)" viewBox="0 0 24 24"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></svg>
+          <h3>Talking Points</h3>
+          <span style="font-size:22px">&#x1F4A1;</span>
+        </div>
+        <div class="tp-rows" id="talkPts"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BOTTOM -->
+  <section class="bot">
+    <div class="bot-card">
+      <div class="bot-hd"><svg viewBox="0 0 24 24"><path d="M9 21c0 .5.4 1 1 1h4c.6 0 1-.5 1-1v-1H9v1zm3-19C8.1 2 5 5.1 5 9c0 2.4 1.2 4.5 3 5.7V17c0 .5.4 1 1 1h6c.6 0 1-.5 1-1v-2.3c1.8-1.3 3-3.4 3-5.7 0-3.9-3.1-7-7-7z"/></svg>Recommended Services</div>
+      <div class="bot-list" id="recSvc"></div>
+    </div>
+    <div class="bot-card">
+      <div class="bot-hd"><svg viewBox="0 0 24 24"><path d="M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z"/></svg>Attended Events</div>
+      <div class="bot-list" id="attEvents"></div>
+    </div>
+    <div class="bot-card">
+      <div class="bot-hd"><svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>Service History (Cases)</div>
+      <div class="bot-list" id="caseList"></div>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+function $(id){return document.getElementById(id)}
+function esc(s){if(!s)return'';var d=document.createElement('div');d.appendChild(document.createTextNode(s));return d.innerHTML}
+
+/* ================================================================
+   DUMMY DATA — Professional Services / Consulting context
+   Matches the screenshot design. All editable inline.
+   ================================================================ */
+var DATA = {
+  metrics: [
+    {label:'NPS', value:72, max:100, unit:'', desc:'Net Promoter Score', statusThresholds:[50,70]},
+    {label:'CSAT', value:88, max:100, unit:'%', desc:'Client Satisfaction', statusThresholds:[60,80]},
+    {label:'Utilization', value:78, max:100, unit:'%', desc:'Resource Utilization Rate', statusThresholds:[50,75]},
+    {label:'Retention', value:94, max:100, unit:'%', desc:'Client Retention Rate', statusThresholds:[70,85]}
+  ],
+  segments: [
+    'High Spend Clients',
+    'Healthcare Clients Tier 2',
+    'Engagement Trend \u2018Red\u2019',
+    'Efficient Healthcare Network Seminar'
+  ],
+  categories: [
+    {label:'Executive Roundtables', count:1},
+    {label:'Marketing Events', count:3},
+    {label:'Visits', count:1}
+  ],
+  timeline: [
+    {subject:'\u2B50\u2B50\u2B50 Review', meta:'Review  \u00B7  Completed', desc:'FTI Consulting services are outstanding!', date:'10/2/2024', icon:'\uD83D\uDCDD', type:'letter'},
+    {subject:'Teams Meeting', meta:'Virtual Appointment  \u00B7  Completed', desc:'New Contract Terms\u2026', date:'9/2/2024', icon:'\uD83D\uDCAC', type:'appointment'},
+    {subject:'Attended Healthcare Conference in 2023', meta:'Phone call  \u00B7  Completed  \u00B7  minutes', desc:'Attended & requested an appointment\u2026', date:'8/17/2024', icon:'\uD83D\uDCDE', type:'phonecall'},
+    {subject:'Follow-up on Advisory Proposal', meta:'Email  \u00B7  Completed', desc:'Sent revised proposal for Q4 engagement', date:'7/25/2024', icon:'\uD83D\uDCE7', type:'email'},
+    {subject:'Quarterly Business Review', meta:'Appointment  \u00B7  Completed', desc:'Reviewed KPIs and next steps for H2', date:'6/15/2024', icon:'\uD83D\uDCC5', type:'appointment'},
+    {subject:'Risk Assessment Kickoff', meta:'Task  \u00B7  Completed', desc:'Initial scope and timeline defined', date:'5/3/2024', icon:'\u2705', type:'task'},
+    {subject:'Annual Strategy Planning Session', meta:'Appointment  \u00B7  Completed', desc:'Defined strategic priorities for 2025', date:'4/10/2024', icon:'\uD83D\uDCC5', type:'appointment'},
+    {subject:'Compliance Audit Discussion', meta:'Phone call  \u00B7  Completed', desc:'Reviewed regulatory updates for healthcare sector', date:'3/22/2024', icon:'\uD83D\uDCDE', type:'phonecall'},
+    {subject:'Sent M&A Market Analysis Report', meta:'Email  \u00B7  Completed', desc:'Comprehensive market analysis attached', date:'2/14/2024', icon:'\uD83D\uDCE7', type:'email'}
+  ],
+  talkingPoints: [
+    {topic:'Mergers & Acquisition', score:15},
+    {topic:'Innovations in Healthcare', score:35},
+    {topic:'Organizational Leadership', score:75},
+    {topic:'Philanthropy', score:62},
+    {topic:'Digital Transformation', score:48}
+  ],
+  recommended: [
+    'Litigation Readiness Assessment',
+    'M&A Due Diligence Support',
+    'Regulatory Filing Assistance',
+    'Cybersecurity Risk Audit',
+    'Executive Compensation Benchmarking',
+    'ESG Compliance Review'
+  ],
+  events: [
+    {name:'Efficient Healthcare Network Seminar', type:'Seminar', date:'4/12/2025'},
+    {name:'Annual Regulatory Compliance Summit', type:'Conference', date:'3/15/2025'},
+    {name:'Executive Leadership Roundtable', type:'Roundtable', date:'1/22/2025'},
+    {name:'Digital Transformation Workshop', type:'Workshop', date:'11/8/2024'},
+    {name:'M&A Trends Webinar', type:'Webinar', date:'9/12/2024'}
+  ],
+  clientOverview: [
+    {label:'Industry', value:'Professional Services'},
+    {label:'Account Manager', value:'Sarah Johnson'},
+    {label:'Contract Type', value:'Annual Retainer'},
+    {label:'Renewal Date', value:'3/15/2026'},
+    {label:'Risk Level', value:'Low'},
+    {label:'Engagement Model', value:'Dedicated Team'}
+  ],
+  cases: [
+    {ticket:'CAS-00412', title:'Billing Discrepancy on Q3 Invoice', status:'Active', priority:'High', date:'10/8/2024', owner:'Sarah Johnson', desc:'Client reported a $12,450 discrepancy on the Q3 invoice related to additional consulting hours billed. Finance team is reviewing time entries against the SOW.', resolution:''},
+    {ticket:'CAS-00398', title:'Access Issue \u2014 Client Portal', status:'Active', priority:'Normal', date:'9/28/2024', owner:'Mike Chen', desc:'User unable to access the secure document repository after recent SSO migration. IT confirmed the account mapping needs to be updated.', resolution:''},
+    {ticket:'CAS-00371', title:'Contract Amendment Request', status:'Resolved', priority:'Normal', date:'8/15/2024', owner:'Sarah Johnson', desc:'Client requested amendment to add cybersecurity audit services to existing engagement.', resolution:'Amendment signed 8/22/2024. New SOW addendum effective 9/1/2024.'},
+    {ticket:'CAS-00345', title:'Data Migration Support', status:'Resolved', priority:'High', date:'7/2/2024', owner:'David Park', desc:'Assisted with migrating 2.3TB of legacy case files from on-premises to Azure. Required custom ETL pipeline development.', resolution:'Migration completed 7/18/2024 with 99.97% data integrity verified.'},
+    {ticket:'CAS-00310', title:'Onboarding Documentation Update', status:'Resolved', priority:'Low', date:'5/20/2024', owner:'Lisa Wang', desc:'Updated client onboarding materials to reflect new compliance requirements and revised engagement protocols.', resolution:'Documentation published to SharePoint on 5/28/2024.'}
+  ]
+};
+
+/* ================================================================
+   APP — Contact + Picture from D365, everything else = dummy + editable
+   ================================================================ */
+var App = {
+  cid: null,
+
+  init: async function(){
+    this.showLoad(true);
+    this.setupFS();
+    this.cid = this.getContactId();
+
+    /* Load ONLY contact info + picture from Dynamics 365 */
+    if(this.cid){
+      try{var c=await this.loadContact();if(c)this.renderContact(c)}
+      catch(e){console.warn('Contact load failed, showing placeholder:',e);this.renderPlaceholderContact()}
+    } else {
+      this.renderPlaceholderContact();
+    }
+
+    /* Render all dummy / editable sections */
+    this.renderMetrics();
+    this.renderSegments();
+    this.renderEngagementBadges();
+    this.renderClientOverview();
+    this.renderCategories();
+    this.renderTimeline();
+    this.renderTalkingPoints();
+    this.renderRecommended();
+    this.renderEvents();
+    this.renderCases();
+
+    /* Wire up inline editing on ALL .ed elements */
+    this.setupEditing();
+    this.showLoad(false);
+  },
+
+  /* ── Contact ID from D365 form ── */
+  getContactId: function(){
+    var u=new URLSearchParams(window.location.search);
+    var id=u.get('id')||u.get('recordId')||u.get('data');
+    if(id) return this.clean(id);
+    try{if(parent.Xrm&&parent.Xrm.Page&&parent.Xrm.Page.data) return this.clean(parent.Xrm.Page.data.entity.getId())}catch(e){}
+    try{if(typeof Xrm!=='undefined'&&Xrm.Page&&Xrm.Page.data) return this.clean(Xrm.Page.data.entity.getId())}catch(e){}
+    return null;
+  },
+
+  /* ── Load contact record from Dataverse (only dynamic piece) ── */
+  loadContact: async function(){
+    var fields='firstname,lastname,emailaddress1,jobtitle,telephone1,entityimage_url,address1_stateorprovince,address1_city,address1_line1';
+    return await this.api('contacts('+this.cid+')','?$select='+fields);
+  },
+
+  /* ── RENDER: Contact Card (LIVE from D365) ── */
+  renderContact: function(c){
+    var fn=c.firstname||'',ln=c.lastname||'';
+    var ini=((fn[0]||'')+(ln[0]||'')).toUpperCase()||'--';
+    $('initials').textContent=ini;
+
+    /* Load contact photo with fallback chain */
+    this.loadPhoto(c);
+
+    $('contactName').textContent=(fn+' '+ln).trim()||'-';
+    $('jobPill').textContent=c.jobtitle||'-';
+    var loc=[c.address1_city,c.address1_stateorprovince].filter(Boolean).join(', ');
+    $('locPill').textContent=loc||'-';
+    var ph=c.telephone1||'';$('phone').textContent=ph||'-';$('phoneLink').href=ph?'tel:'+ph:'#';
+    var em=c.emailaddress1||'';$('email').textContent=em||'-';$('emailLink').href=em?'mailto:'+em:'#';
+  },
+
+  /* ── PHOTO: Load contact image with fallback ── */
+  loadPhoto: function(c){
+    var img=$('photo');
+    var base=this.orgUrl();
+    var self=this;
+
+    /* Method 1: entityimage_url (returned by Web API) */
+    if(c.entityimage_url){
+      var src=c.entityimage_url;
+      /* Prepend org URL if it's a relative path */
+      if(src.charAt(0)==='/') src=base+src;
+      img.src=src;
+      img.style.display='block';
+      img.onerror=function(){img.style.display='none';self.loadPhotoViaApi(img)};
+      return;
+    }
+
+    /* Method 2: Direct API image endpoint */
+    this.loadPhotoViaApi(img);
+  },
+
+  /* Fallback: fetch image blob from Dataverse image endpoint */
+  loadPhotoViaApi: function(img){
+    if(!this.cid)return;
+    var url=this.orgUrl()+'/api/data/v9.2/contacts('+this.cid+')/entityimage/$value';
+    fetch(url,{method:'GET',credentials:'include'})
+      .then(function(r){if(!r.ok)throw new Error(r.status);return r.blob()})
+      .then(function(blob){if(blob.size>0){img.src=URL.createObjectURL(blob);img.style.display='block'}})
+      .catch(function(){img.style.display='none'});
+  },
+
+  /* ── Placeholder when no contact is loaded ── */
+  renderPlaceholderContact: function(){
+    $('initials').textContent='JS';
+    $('contactName').textContent='Jane Smith';
+    $('jobPill').textContent='Managing Director';
+    $('locPill').textContent='Chicago, IL';
+    $('phone').textContent='+1 (312) 555-0147';
+    $('phoneLink').href='tel:+13125550147';
+    $('email').textContent='jane.smith@fticonsulting.com';
+    $('emailLink').href='mailto:jane.smith@fticonsulting.com';
+  },
+
+  /* ── RENDER: Client Health Metrics via D3.js ── */
+  renderMetrics: function(){
+    var el=$('metricsSection');el.innerHTML='';
+    var tau=2*Math.PI;
+    DATA.metrics.forEach(function(m){
+      var pct=Math.round(m.value/m.max*100);
+      var cls=pct>=m.statusThresholds[1]?'good':(pct>=m.statusThresholds[0]?'warn':'poor');
+      var statusTxt=pct>=m.statusThresholds[1]?'Excellent':(pct>=m.statusThresholds[0]?'Good':'Needs Attention');
+      var colorVal=pct>=m.statusThresholds[1]?'#22c55e':(pct>=m.statusThresholds[0]?'#f59e0b':'#ef4444');
+
+      var card=document.createElement('div');card.className='gauge-card';
+      card.innerHTML='<div class="gauge-lbl">'+esc(m.label)+'</div><div class="gauge" id="g-'+esc(m.label)+'"></div><div class="gauge-sub">'+esc(m.desc)+'</div><span class="gauge-status '+cls+'">'+statusTxt+'</span>';
+      el.appendChild(card);
+
+      /* D3 donut arc */
+      var size=100,r=42,w=8;
+      var arc=d3.arc().innerRadius(r-w/2).outerRadius(r+w/2).startAngle(0).cornerRadius(4);
+      var svg=d3.select(card.querySelector('.gauge')).append('svg').attr('viewBox','0 0 '+size+' '+size).attr('width',size).attr('height',size).append('g').attr('transform','translate('+size/2+','+size/2+')');
+
+      /* Background ring */
+      svg.append('path').datum({endAngle:tau}).attr('d',arc).attr('fill','#e5e7eb');
+
+      /* Animated foreground */
+      var fg=svg.append('path').datum({endAngle:0}).attr('d',arc).attr('fill',colorVal);
+      fg.transition().duration(900).ease(d3.easeCubicOut).attrTween('d',function(d){
+        var interp=d3.interpolate(d.endAngle,tau*(pct/100));
+        return function(t){d.endAngle=interp(t);return arc(d)};
+      });
+
+      /* Center value text */
+      var valEl=document.createElement('div');valEl.className='val ed';valEl.textContent=m.value+(m.unit||'');
+      card.querySelector('.gauge').appendChild(valEl);
+    });
+  },
+
+  /* ── Fluent UI icon URLs (loaded from GitHub, not base64) ── */
+  FLUENT_ICONS: {
+    people:   'https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/People%20Community/SVG/ic_fluent_people_community_24_regular.svg',
+    heart:    'https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Heart%20Pulse/SVG/ic_fluent_heart_pulse_24_regular.svg',
+    trending: 'https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Arrow%20Trending/SVG/ic_fluent_arrow_trending_24_regular.svg',
+    event:    'https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Calendar%20Star/SVG/ic_fluent_calendar_star_24_regular.svg',
+    email:    'https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Mail/SVG/ic_fluent_mail_24_regular.svg',
+    phone:    'https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Call/SVG/ic_fluent_call_24_regular.svg',
+    meeting:  'https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Video/SVG/ic_fluent_video_24_regular.svg',
+    task:     'https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Checkmark%20Circle/SVG/ic_fluent_checkmark_circle_24_regular.svg',
+    note:     'https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Note/SVG/ic_fluent_note_24_regular.svg',
+    calendar: 'https://raw.githubusercontent.com/microsoft/fluentui-system-icons/main/assets/Calendar/SVG/ic_fluent_calendar_24_regular.svg'
+  },
+
+  /* Map segment index to icon */
+  SEG_ICONS: ['people','heart','trending','event'],
+  /* Map timeline type to icon */
+  TL_ICON_MAP: {email:'email',phonecall:'phone',appointment:'meeting',task:'task',letter:'note'},
+
+  /* ── RENDER: Segments (compact horizontal tags) ── */
+  renderSegments: function(){
+    var el=$('segments');el.innerHTML='';var self=this;
+    $('segTitleIco').src=self.FLUENT_ICONS.people;
+    DATA.segments.forEach(function(s,i){
+      var icoKey=self.SEG_ICONS[i%self.SEG_ICONS.length];
+      var d=document.createElement('span');d.className='seg-tag';
+      d.innerHTML='<img src="'+self.FLUENT_ICONS[icoKey]+'" alt=""><span class="ed">'+esc(s)+'</span>';
+      el.appendChild(d);
+    });
+  },
+
+  /* ── RENDER: Categories ── */
+  renderCategories: function(){
+    var el=$('cats');el.innerHTML='';
+    DATA.categories.forEach(function(c){
+      var p=document.createElement('span');p.className='cat ed';
+      p.textContent='('+c.count+') '+c.label;el.appendChild(p);
+    });
+  },
+
+  /* ── RENDER: Timeline ── */
+  renderTimeline: function(){
+    var el=$('timeline');el.innerHTML='';var self=this;
+    DATA.timeline.forEach(function(it){
+      var icoKey=self.TL_ICON_MAP[it.type]||'calendar';
+      var d=document.createElement('div');d.className='tl-item';
+      d.innerHTML=
+        '<div class="tl-ico '+esc(it.type)+'"><img src="'+self.FLUENT_ICONS[icoKey]+'" alt=""></div>'+
+        '<div class="tl-body">'+
+          '<div class="tl-subj ed">'+esc(it.subject)+'</div>'+
+          '<div class="tl-meta ed">'+esc(it.meta)+'</div>'+
+          (it.desc?'<div class="tl-desc ed">'+esc(it.desc)+'</div>':'')+
+        '</div>'+
+        '<div class="tl-date ed">'+esc(it.date)+'</div>';
+      el.appendChild(d);
+    });
+  },
+
+  /* ── RENDER: Talking Points ── */
+  renderTalkingPoints: function(){
+    var el=$('talkPts');el.innerHTML='';
+    var max=0;DATA.talkingPoints.forEach(function(p){if(p.score>max)max=p.score});
+    if(!max)max=100;
+    DATA.talkingPoints.forEach(function(p){
+      var pct=Math.round(p.score/max*100);
+      var cls=pct<30?'lo':(pct<60?'md':'hi');
+      var r=document.createElement('div');r.className='tp-r';
+      r.innerHTML=
+        '<div class="tp-lbl ed">'+esc(p.topic)+'</div>'+
+        '<div class="tp-bar-bg"><div class="tp-bar '+cls+'" style="width:'+pct+'%"></div></div>'+
+        '<div class="tp-sc ed">'+p.score+'</div>';
+      el.appendChild(r);
+    });
+  },
+
+  /* ── RENDER: Recommended Services ── */
+  renderRecommended: function(){
+    var el=$('recSvc');el.innerHTML='';
+    DATA.recommended.forEach(function(s){
+      var d=document.createElement('div');d.className='rec';
+      d.innerHTML='<span class="rec-dot"></span><span class="ed">'+esc(s)+'</span>';
+      el.appendChild(d);
+    });
+  },
+
+  /* ── RENDER: Engagement Badges (modern) ── */
+  renderEngagementBadges: function(){
+    var el=$('engBadges');el.innerHTML='';
+    var badges=[
+      {label:'Loyalty Tier',value:'Platinum',pct:90,color:'#0b3d91',bg:'#dbeafe',icon:this.FLUENT_ICONS.people},
+      {label:'Satisfaction',value:'Very High',pct:88,color:'#22c55e',bg:'#dcfce7',icon:this.FLUENT_ICONS.heart},
+      {label:'Engagement',value:'Active',pct:78,color:'#f59e0b',bg:'#fef3c7',icon:this.FLUENT_ICONS.trending}
+    ];
+    badges.forEach(function(b){
+      var d=document.createElement('div');d.className='mb';
+      d.style.cssText='border-top:3px solid '+b.color;
+      d.innerHTML=
+        '<div class="mb-top">'+
+          '<div class="mb-ico" style="background:'+b.bg+'"><img src="'+b.icon+'" alt=""></div>'+
+          '<div class="mb-info"><div class="mb-lbl">'+esc(b.label)+'</div><div class="mb-val-txt ed">'+esc(b.value)+'</div></div>'+
+        '</div>'+
+        '<div class="mb-bar"><div class="mb-bar-fill" style="width:'+b.pct+'%;background:'+b.color+'"></div></div>';
+      el.appendChild(d);
+    });
+  },
+
+  /* ── RENDER: Client Overview ── */
+  renderClientOverview: function(){
+    var el=$('clientOverview');el.innerHTML='';
+    el.innerHTML='<div class="ov-title"><img src="'+this.FLUENT_ICONS.note+'" alt="">Client Overview</div><div class="ov-grid" id="ovGrid"></div>';
+    var grid=el.querySelector('#ovGrid');
+    DATA.clientOverview.forEach(function(item){
+      var d=document.createElement('div');d.className='ov-item';
+      d.innerHTML='<div class="ov-item-lbl">'+esc(item.label)+'</div><div class="ov-item-val ed">'+esc(item.value)+'</div>';
+      grid.appendChild(d);
+    });
+  },
+
+  /* ── RENDER: Attended Events ── */
+  renderEvents: function(){
+    var el=$('attEvents');el.innerHTML='';
+    DATA.events.forEach(function(e){
+      var d=document.createElement('div');d.className='li';
+      d.innerHTML='<strong class="ed">'+esc(e.name)+'</strong><small><span class="ed">'+esc(e.type)+'</span> \u00B7 <span class="ed">'+esc(e.date)+'</span></small>';
+      el.appendChild(d);
+    });
+  },
+
+  /* ── RENDER: Cases (expandable) ── */
+  renderCases: function(){
+    var el=$('caseList');el.innerHTML='';
+    DATA.cases.forEach(function(c){
+      var isOpen=c.status==='Active';
+      var cls=isOpen?'open':(c.status==='Cancelled'?'cancelled':'closed');
+      var statusCls=c.status.toLowerCase();
+      var d=document.createElement('div');d.className='case-item '+cls;
+      d.innerHTML=
+        '<div class="case-hdr">'+
+          '<strong class="ed">'+esc(c.ticket)+' \u2014 '+esc(c.title)+'</strong>'+
+          '<small><span class="case-status-pill '+statusCls+'">'+esc(c.status)+'</span></small>'+
+          '<svg class="case-chevron" viewBox="0 0 24 24"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/></svg>'+
+        '</div>'+
+        '<div class="case-detail">'+
+          '<div class="case-detail-grid">'+
+            '<div class="case-field"><div class="case-field-lbl">Priority</div><div class="case-field-val ed">'+esc(c.priority)+'</div></div>'+
+            '<div class="case-field"><div class="case-field-lbl">Date Opened</div><div class="case-field-val ed">'+esc(c.date)+'</div></div>'+
+            '<div class="case-field"><div class="case-field-lbl">Owner</div><div class="case-field-val ed">'+esc(c.owner)+'</div></div>'+
+            '<div class="case-field"><div class="case-field-lbl">Resolution</div><div class="case-field-val ed">'+esc(c.resolution||'Pending')+'</div></div>'+
+            '<div class="case-desc"><div class="case-field-lbl">Description</div><div class="case-field-val ed">'+esc(c.desc)+'</div></div>'+
+          '</div>'+
+        '</div>';
+      d.querySelector('.case-hdr').addEventListener('click',function(ev){
+        if(ev.target.classList.contains('ed')||ev.target.classList.contains('ed-inp'))return;
+        d.classList.toggle('expanded');
+      });
+      el.appendChild(d);
+    });
+  },
+
+  /* ── INLINE EDITING ── */
+  setupEditing: function(){
+    document.querySelectorAll('.ed').forEach(function(el){
+      el.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();App.startEdit(el)});
+    });
+  },
+  startEdit: function(el){
+    if(el.classList.contains('editing'))return;
+    var orig=el.textContent.trim(),origHTML=el.innerHTML;
+    el.classList.add('editing');
+    var inp=document.createElement('input');inp.type='text';inp.className='ed-inp';inp.value=orig;
+    el.innerHTML='';el.appendChild(inp);inp.focus();inp.select();
+    var done=false;
+    var save=function(){
+      if(done)return;done=true;
+      var v=inp.value.trim();el.classList.remove('editing');
+      if(v&&v!==orig){
+        el.textContent=v;
+        el.classList.add('flash-ok');setTimeout(function(){el.classList.remove('flash-ok')},500);
+        App.toast('Updated','ok');
+      }else{el.innerHTML=origHTML}
+    };
+    inp.addEventListener('keydown',function(e){
+      if(e.key==='Enter'){e.preventDefault();save()}
+      if(e.key==='Escape'){e.preventDefault();el.classList.remove('editing');el.innerHTML=origHTML}
+    });
+    inp.addEventListener('blur',function(){setTimeout(save,120)});
+  },
+
+  /* ── FULLSCREEN ── */
+  setupFS: function(){
+    $('fsBtn').addEventListener('click',function(){
+      if(!document.fullscreenElement){
+        document.documentElement.requestFullscreen().catch(function(){});
+        $('fsTxt').textContent='Exit Full Screen';
+        $('fsIco').setAttribute('d','M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z');
+      }else{
+        document.exitFullscreen();
+        $('fsTxt').textContent='Full Screen';
+        $('fsIco').setAttribute('d','M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z');
+      }
+    });
+  },
+
+  /* ── Dataverse Web API ── */
+  api: async function(col,q){
+    var url=this.orgUrl()+'/api/data/v9.2/'+col+(q||'');
+    var r=await fetch(url,{method:'GET',headers:{'Content-Type':'application/json','OData-MaxVersion':'4.0','OData-Version':'4.0','Accept':'application/json','Prefer':'odata.include-annotations="*"'},credentials:'include'});
+    if(!r.ok)throw new Error('API '+r.status);
+    return await r.json();
+  },
+  orgUrl: function(){
+    if(this._orgUrl)return this._orgUrl;
+    try{if(parent&&parent.Xrm&&parent.Xrm.Utility){this._orgUrl=parent.Xrm.Utility.getGlobalContext().getClientUrl();return this._orgUrl}}catch(e){}
+    try{if(typeof Xrm!=='undefined'&&Xrm.Utility){this._orgUrl=Xrm.Utility.getGlobalContext().getClientUrl();return this._orgUrl}}catch(e){}
+    try{if(typeof GetGlobalContext!=='undefined'){this._orgUrl=GetGlobalContext().getClientUrl();return this._orgUrl}}catch(e){}
+    this._orgUrl=location.protocol+'//'+location.hostname;
+    return this._orgUrl;
+  },
+  clean:function(id){return id?id.replace(/[{}]/g,'').toLowerCase():''},
+  showLoad:function(s){var l=$('loader');if(l){if(s)l.classList.remove('hide');else l.classList.add('hide')}},
+  toast:function(m,t){var e=$('toast');e.textContent=m;e.className='toast '+(t||'inf')+' show';setTimeout(function(){e.classList.remove('show')},2500)}
+};
+
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){App.init()});
+else App.init();
+})();
+</script>
+</body>
+</html>

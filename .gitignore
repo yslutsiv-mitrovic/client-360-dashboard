@@ -1,0 +1,36 @@
+# Solution export zips (contain environment-specific data)
+*.zip
+
+# Old/duplicate solution package folders
+solution_pkg/
+
+# PowerShell deployment scripts (may contain environment-specific references)
+# Uncomment if you want to exclude deploy scripts:
+# deploy.ps1
+
+# OS files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store
+
+# Editor / IDE files
+.vscode/
+*.swp
+*.swo
+*~
+
+# Node modules (if ever added)
+node_modules/
+
+# Environment-specific config
+*.env
+.env.*
+local.settings.json
+
+# Logs
+*.log
+
+# Temporary files
+*.tmp
+*.bak
